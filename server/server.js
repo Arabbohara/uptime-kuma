@@ -15,7 +15,7 @@ import {
 } from "./util";
 import { getRandomInt, isDevEnv, log, sleep } from "../src/util";
 import { auth, createHeaders, doubleCheckPassword, getDisableAuthSession, getSessionFromHeaders } from "./better-auth";
-import { createBetterAuthRouter, needSetup } from "./routers/better-auth-router";
+import { createBetterAuthRouter, needSetup, hasUser, createFirstAdmin } from "./routers/better-auth-router";
 import { readApiKey } from "./auth";
 import { initAdminFromEnv } from "./initial-admin";
 import { betterAuthSocketHandler } from "./socket-handlers/better-auth-socket-handler";
@@ -241,6 +241,21 @@ app.use(function (req, res, next) {
         process.exit(1);
     }
 
+    // VegeCoop System Portal signs people in (through the proxy in front of Kuma),
+    // so Kuma runs without a login of its own.
+    if (process.env.UPTIME_KUMA_PORTAL_AUTH === "true") {
+        if (!(await hasUser(true))) {
+            await createFirstAdmin("portal", require("crypto").randomBytes(24).toString("base64url"));
+        }
+        await Settings.set("disableAuth", true);
+
+        try {
+            await require("./routers/portal-router").ensurePortalNotification();
+        } catch (e) {
+            log.error("portal-api", "Failed to set up the incident webhook: " + e.message);
+        }
+    }
+
     // Database should be ready now
     await server.initAfterDatabaseReady();
     server.entryPage = await Settings.get("entryPage");
@@ -360,6 +375,10 @@ app.use(function (req, res, next) {
     // API Router
     const apiRouter = require("./routers/api-router");
     app.use(apiRouter);
+
+    // VegeCoop System Portal sync API (create / update / delete monitors for portal systems)
+    const portalRouter = require("./routers/portal-router");
+    app.use(portalRouter);
 
     // MCP Router, a TypeScript module, so `require` hands back its namespace
     const mcpRouter = require("./routers/mcp-router").default;

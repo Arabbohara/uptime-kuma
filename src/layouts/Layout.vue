@@ -13,17 +13,23 @@
         </div>
 
         <!-- Desktop header -->
-        <header v-if="!$root.isMobile" class="d-flex flex-wrap justify-content-center py-3 mb-3 border-bottom">
+        <!-- Inside VegeCoop System Portal: the portal shows the logo and account, so only the tool links remain -->
+        <header
+            v-if="!$root.isMobile"
+            class="d-flex flex-wrap border-bottom"
+            :class="embedded ? 'justify-content-start py-2 px-3 mb-3' : 'justify-content-center py-3 mb-3'"
+        >
             <router-link
+                v-if="!embedded"
                 to="/dashboard"
                 class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-dark text-decoration-none"
             >
                 <object class="bi me-2 ms-4" width="40" height="40" data="/icon.svg" />
-                <span class="fs-4 title">{{ $t("Uptime Kuma") }}</span>
+                <span class="fs-4 title">{{ $root.appName }}</span>
             </router-link>
 
             <a
-                v-if="hasNewVersion"
+                v-if="hasNewVersion && !embedded"
                 target="_blank"
                 href="https://github.com/louislam/uptime-kuma/releases"
                 class="btn btn-primary me-3"
@@ -45,7 +51,21 @@
                         {{ $t("Dashboard") }}
                     </router-link>
                 </li>
-                <li v-if="$root.loggedIn" class="nav-item">
+                <template v-if="$root.loggedIn && embedded">
+                    <li class="nav-item me-2">
+                        <router-link to="/maintenance" class="nav-link">
+                            <font-awesome-icon icon="wrench" />
+                            {{ $t("Maintenance") }}
+                        </router-link>
+                    </li>
+                    <li class="nav-item">
+                        <router-link to="/settings/general" class="nav-link">
+                            <font-awesome-icon icon="cog" />
+                            {{ $t("Settings") }}
+                        </router-link>
+                    </li>
+                </template>
+                <li v-if="$root.loggedIn && !embedded" class="nav-item">
                     <div class="dropdown dropdown-profile-pic">
                         <div class="nav-link" data-bs-toggle="dropdown">
                             <div class="profile-pic">{{ $root.usernameFirstChar }}</div>
@@ -118,10 +138,10 @@
         </header>
 
         <!-- Mobile header -->
-        <header v-else class="d-flex flex-wrap justify-content-center pt-2 pb-2 mb-3">
+        <header v-else-if="!embedded" class="d-flex flex-wrap justify-content-center pt-2 pb-2 mb-3">
             <router-link to="/dashboard" class="d-flex align-items-center text-dark text-decoration-none">
                 <object class="bi" width="40" height="40" data="/icon.svg" />
-                <span class="fs-4 title ms-2">Uptime Kuma</span>
+                <span class="fs-4 title ms-2">{{ $root.appName }}</span>
             </router-link>
         </header>
 
@@ -181,6 +201,8 @@ export default {
             toastContainer: null,
             numActiveToasts: 0,
             toastContainerObserver: null,
+            // Shown inside the portal's admin page
+            embedded: window.self !== window.top,
         };
     },
 
