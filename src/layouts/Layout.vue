@@ -15,7 +15,7 @@
         <!-- Desktop header -->
         <!-- Inside VegeCoop System Portal: the portal shows the logo and account, so only the tool links remain -->
         <header
-            v-if="!$root.isMobile"
+            v-if="!$root.isMobile && !(embedded && $route.path.startsWith('/settings'))"
             class="d-flex flex-wrap border-bottom"
             :class="embedded ? 'justify-content-start py-2 px-3 mb-3' : 'justify-content-center py-3 mb-3'"
         >
@@ -58,12 +58,7 @@
                             {{ $t("Maintenance") }}
                         </router-link>
                     </li>
-                    <li class="nav-item">
-                        <router-link to="/settings/general" class="nav-link">
-                            <font-awesome-icon icon="cog" />
-                            {{ $t("Settings") }}
-                        </router-link>
-                    </li>
+                    <!-- Settings live in the portal's one 設定 page (tab 監視) -->
                 </template>
                 <li v-if="$root.loggedIn && !embedded" class="nav-item">
                     <div class="dropdown dropdown-profile-pic">
@@ -168,7 +163,7 @@
                 {{ $t("Add") }}
             </router-link>
 
-            <router-link to="/settings" class="nav-link">
+            <router-link v-if="!embedded" to="/settings" class="nav-link">
                 <div><font-awesome-icon icon="cog" /></div>
                 {{ $t("Settings") }}
             </router-link>
