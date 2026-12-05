@@ -26,6 +26,12 @@ if (portalTheme === "dark" || portalTheme === "light") {
     localStorage.theme = portalTheme;
 }
 
+// ...and the portal user's language (?vc_lang=ja|en)
+const portalLang = new URLSearchParams(location.search).get("vc_lang");
+if (portalLang === "ja" || portalLang === "en") {
+    localStorage.locale = portalLang;
+}
+
 const app = createApp({
     mixins: [socket, theme, mobile, datetime, publicMixin, lang],
     data() {
