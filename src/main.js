@@ -20,6 +20,12 @@ import { initDayjs, loadToastSettings } from "./util-frontend";
 
 initDayjs();
 
+// Inside the VegeCoop portal: use the portal's light/dark theme (?vc_theme=)
+const portalTheme = new URLSearchParams(location.search).get("vc_theme");
+if (portalTheme === "dark" || portalTheme === "light") {
+    localStorage.theme = portalTheme;
+}
+
 const app = createApp({
     mixins: [socket, theme, mobile, datetime, publicMixin, lang],
     data() {

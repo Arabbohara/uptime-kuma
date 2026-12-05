@@ -299,6 +299,61 @@ router.put(
     })
 );
 
+// Check settings an engineer approved in the portal (an approved monitoring-rule proposal).
+// Only these fields, only within these ranges; anything else is refused.
+const PORTAL_SETTINGS = {
+    interval: [20, 3600],
+    retryInterval: [20, 3600],
+    maxretries: [0, 10],
+    timeout: [5, 120],
+};
+
+router.patch(
+    "/api/portal/monitors/:id/settings",
+    requirePortalKey,
+    handle(async (request, response) => {
+        const monitor = await findPortalMonitor(request.params.id);
+        const body = request.body || {};
+        const keys = Object.keys(body);
+
+        if (keys.length === 0) {
+            throw new HttpError(400, "No settings given");
+        }
+
+        for (const key of keys) {
+            const range = PORTAL_SETTINGS[key];
+            const value = body[key];
+
+            if (!range || !Number.isInteger(value) || value < range[0] || value > range[1]) {
+                throw new HttpError(400, `Invalid setting: ${key}`);
+            }
+        }
+
+        // Kuma's own default and limit: the request times out by 80% of the interval
+        const interval = body.interval ?? monitor.interval;
+        const timeout = body.timeout ?? monitor.timeout;
+        if (timeout > interval * 0.8) {
+            throw new HttpError(400, "timeout must be at most 80% of interval");
+        }
+
+        for (const key of keys) {
+            monitor[key] = body[key];
+        }
+        await R.store(monitor);
+
+        if (monitor.active) {
+            await startMonitor(monitor.id);
+        }
+
+        await pushUpdate(await ownerID(), monitor.id);
+        apicache.clear();
+
+        log.info("portal-api", `Changed ${keys.join(", ")} of monitor ${monitor.id}`);
+
+        response.json({ ok: true, monitorID: monitor.id });
+    })
+);
+
 // Delete
 router.delete(
     "/api/portal/monitors/:id",

@@ -196,3 +196,11 @@ export const router = createRouter({
     history: createWebHistory(),
     routes,
 });
+
+// Inside the VegeCoop portal: tell it which monitor is open, so it can link to that system's tickets
+if (window.self !== window.top) {
+    router.afterEach((to) => {
+        const match = to.path.match(/^\/dashboard\/(\d+)$/);
+        window.parent.postMessage({ vc: "showing", tool: "monitor", key: match ? match[1] : null }, "*");
+    });
+}
